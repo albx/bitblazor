@@ -1,17 +1,14 @@
-# BitBlazor Anti-Patterns
+# BitBlazor anti-patterns
 
-| Anti-Pattern | Why It's Bad | Better Approach |
-|--------------|--------------|-----------------|
-| Inheriting `ComponentBase` directly | Loses `CssClass`, `Id`, `AdditionalAttributes`, `AddCustomCssClass()` | Inherit `BitComponentBase`, `BitFormComponentBase<T>`, or `BitInputFieldBase<T>` |
-| Manual CSS string concatenation | Fragile, duplicates classes, no deduplication | Use `CssClassBuilder` |
-| Raw `string` for color/size parameters | No type safety, breaks design tokens | Use `Color`, `Size`, `Variant` enums |
-| `<div>` or `<span>` for interactive roles | Not keyboard operable, no built-in semantics | Use native `<button>`, `<input>`, `<a>` |
-| Forgetting `AddCustomCssClass()` before `Build()` | Consumers cannot inject custom classes via the `CssClass` parameter | Always call it as the last step before `Build()` |
-| Omitting XML `<summary>` on `[Parameter]` members | No IntelliSense for library consumers | Document every `[Parameter]` with `<summary>` |
-| Missing `aria-invalid` / `aria-describedby` on form inputs | Screen readers cannot announce validation errors | Wire from `IsInvalid` — see patterns.md Form Component section |
-| Missing `[EditorRequired]` on required parameters | Silent null-reference failures at runtime | Mark required parameters with `[EditorRequired]` |
-| Omitting `@attributes="AdditionalAttributes"` on the root element | Consumers cannot pass arbitrary HTML attributes | Forward `AdditionalAttributes` on the root element |
-| Ignoring `ShouldRender` on pure display components | Unnecessary re-renders when used in large lists | Override `ShouldRender()` when render frequency should be controlled |
-| Synchronous JS interop | Blocks the SignalR circuit in Server mode or WASM thread | Use `IJSRuntime` async APIs exclusively |
-| Calling JS interop in `OnInitializedAsync` | No DOM element exists during server prerender | Call JS only from `OnAfterRenderAsync(firstRender: true)` |
-| Mixing logic into `.razor` markup file | Hard to test and review; obscures the component's API surface | Put all `[Parameter]` declarations, state, and computed properties in `.razor.cs` |
+| Anti-pattern | Better approach |
+|---|---|
+| Inheriting `ComponentBase` directly for a library component | Use `BitComponentBase` or the appropriate specialized base to retain shared parameters and behavior. |
+| Hand-building component CSS class strings | Use `CssClassBuilder` and call `AddCustomCssClass()` for the appropriate element before `Build()`. |
+| Using raw strings for existing color or size tokens | Use the applicable project enum; do not assume every component has the same enum or parameters. |
+| Omitting XML summaries or required-parameter annotations | Document public parameters and use `[EditorRequired]` when a caller must provide one. |
+| Dropping consumer attributes | Forward `AdditionalAttributes` to the appropriate element; that may be a form input rather than the outer wrapper. |
+| Assuming the form base exposes `IsInvalid` or links validation errors | Inspect the actual base/component APIs and implement and test the required state and error associations. See [patterns.md](patterns.md) and the [accessibility reference](../../accessibility/references/accessibility.md). |
+| Using a non-semantic interactive element or inaccessible focus treatment | Prefer native controls and apply the relevant keyboard, focus, naming, and state guidance in the accessibility reference. |
+| Suppressing renders without measuring or checking updates | Optimize only when justified; test that changing parameters and state still render. |
+| Accessing DOM elements during prerender or before they exist | Perform DOM-dependent setup after interactive rendering and dispose JS resources appropriately. Later event handlers may also call JS. |
+| Keeping non-trivial component state and logic in markup | Place it in the partial code-behind; keep trivial render helpers in markup when appropriate. |

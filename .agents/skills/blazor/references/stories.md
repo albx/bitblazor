@@ -73,4 +73,6 @@ The subfolder under `Stories/` must mirror the component's namespace segment —
 - Declare `<ArgType>` for every enum or selectable parameter; use `DefaultValue` to pre-select the most common value
 - Add one story per meaningful visual variant: colors, sizes, disabled state, with icon, outline variant, etc.
 - Wrap each story template in `<div class="py-2 px-2">` for consistent padding in the preview
-- Form component stories must supply a minimal `EditForm` + model wrapper so the component is interactive in the preview
+- Supply a bound model where a form component needs state. Use an `EditForm`
+  when the story demonstrates form submission or `EditContext` validation;
+  simple standalone interactions need not require one.

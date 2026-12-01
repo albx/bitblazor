@@ -2,10 +2,11 @@
 
 Every component must have a documentation page in `docs/`. The file location mirrors the component's namespace:
 
-- `BitBlazor.Components` → `docs/components/bit-xxx.md`
-- `BitBlazor.Form` → `docs/form/bit-xxx.md`
+- `BitBlazor.Components` → `docs/components/<name>.md`
+- `BitBlazor.Form` → `docs/form/<name>.md`
 
-File names use kebab-case: `bit-text-field.md`, `bit-button-badge.md`.
+Existing names omit the `Bit` prefix and use kebab-case, for example
+`docs/form/text-field.md` and `docs/components/button-badge.md`.
 
 ## Required Structure
 
