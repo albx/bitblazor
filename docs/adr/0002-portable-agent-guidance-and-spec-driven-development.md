@@ -3,6 +3,8 @@
 - **Status**: Accepted
 - **Date**: 2026-11-30
 - **Scope**: Repository instructions, skills, custom agents, contributor documentation, and spec-driven change records
+- **Amendment**: Accessibility guidance lives in a dedicated portable skill,
+  rather than under the Blazor skill, so it can also support non-component work.
 
 ## Context and problem space
 
@@ -85,10 +87,12 @@ Accessibility expectations remain explicit, including semantic controls,
 keyboard and focus behavior, accessible names and states, validation feedback,
 and perceptible content.
 
-Keep detailed technical guidance in
-`.agents\skills\blazor\references`, including a dedicated accessibility
-reference migrated from the existing instructions. Skills and instructions link
-to these canonical references rather than maintaining independent copies.
+Keep detailed component guidance in `.agents\skills\blazor\references` and
+the canonical accessibility reference in
+`.agents\skills\accessibility\references`. The portable `accessibility` skill
+supports component, story, and application accessibility work. Skills and
+instructions link to these canonical references rather than maintaining
+independent copies.
 Review existing examples and conflicting claims during migration; distinguish
 library responsibilities from those of consuming applications.
 
@@ -101,9 +105,10 @@ Do not require a particular model or mandatory agent delegation.
 ### Skills and existing agents
 
 Retain and simplify the existing `blazor`, `issue-reader`, and `issue-writer`
-skills. Component authoring, review, and issue workflows must remain usable
-without SDD. Issue lookup is optional; issue creation includes duplicate
-checking and explicit user confirmation before a remote mutation.
+skills, and add the `accessibility` skill. Component authoring, review, and
+issue workflows must remain usable without SDD. Issue lookup is optional; issue
+creation includes duplicate checking and explicit user confirmation before a
+remote mutation.
 
 Add a portable `bitblazor-review` skill. It reviews a requested scope against
 relevant project and accessibility references, reports evidence and limitations,

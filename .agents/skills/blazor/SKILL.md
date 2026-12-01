@@ -31,6 +31,7 @@ compatibility: "Requires .NET 9+. Library targets net9.0 and uses Bootstrap Ital
 - [testing.md](references/testing.md) — bUnit testing patterns and conventions
 - [stories.md](references/stories.md) — BlazingStory file structure and conventions
 - [docs-template.md](references/docs-template.md) — Documentation page template and structure
+- [accessibility.md](../accessibility/references/accessibility.md) — Canonical accessibility guidance
 
 ## Component Authoring Workflow
 
@@ -87,18 +88,21 @@ Always use the project's enum types as parameter types — never raw strings:
 
 ## Render Mode Compatibility
 
-Library components must work in **all render modes** used by the consuming application. Follow these rules:
+Document which component behaviors require an interactive render mode. Event
+handlers and JS interop do not execute in static SSR. Follow these rules:
 
 | Concern | Rule |
 |---------|------|
 | JS Interop | Always use `IJSRuntime` async APIs; never synchronous interop |
-| State | Components are stateless by design — values flow in via parameters, changes flow out via `EventCallback` |
+| State | Use parameters and `EventCallback` for consumer-controlled values; internal state may be necessary |
 | No DB / HTTP calls | Library components never access services directly; they are pure UI |
 | `EventCallback` | Use `EventCallback` (not `Action`/`Func`) for callbacks to ensure correct rendering |
 
 ## Accessibility
 
-Accessibility is a **first-class requirement** for every component in this library. The authoritative ruleset is [`a11y.instructions.md`](../../../.github/instructions/a11y.instructions.md), which is automatically active on every `.razor`, `.razor.cs`, and `.razor.css` edit — read it before authoring any interactive component.
+Accessibility is a **first-class requirement** for every component in this
+library. Read the [accessibility reference](../accessibility/references/accessibility.md)
+and use the `accessibility` skill when relevant. Instruction discovery varies by tool.
 
 The checks most commonly missed when creating a new BitBlazor component are:
 
@@ -106,8 +110,8 @@ The checks most commonly missed when creating a new BitBlazor component are:
 |-------|------|
 | **BL1** — `@onclick` on `<div>` or `<span>` | Always use `<button>`. If unavoidable, add `role="button"`, `tabindex="0"`, and handle Enter + Space via `@onkeydown` |
 | **BL4** — Modal/overlay close without focus restoration | Store an `ElementReference` to the trigger; call `FocusAsync()` on close |
-| **BL5** — `EditForm` inputs missing `aria-invalid` / `aria-describedby` | Wire both attributes from `IsInvalid` — see [patterns.md](references/patterns.md) |
-| **BL6** — `@if` revealing interactive content without focus management | After showing content call `FocusAsync()` with `await Task.Yield()` to let Blazor flush the DOM first |
+| **BL5** — `EditForm` validation feedback | Expose invalid state and associate error text with the input as appropriate; the current form base does not provide `IsInvalid` |
+| **BL6** — Focus after conditional rendering | Manage focus when warranted after the DOM has actually rendered; `Task.Yield()` does not guarantee a completed render |
 
 Additionally, for every component:
 - Icon-only interactive elements **must** have `aria-label`
@@ -138,8 +142,8 @@ See [testing.md](references/testing.md) for bUnit test examples and conventions.
 - component builds without warnings (`dotnet build`)
 - all bUnit tests pass (`dotnet test`)
 - component renders correctly with `CssClass` injected by a consumer
-- form components announce validation errors via `aria-invalid` and `aria-describedby`
+- form components expose and associate validation feedback as appropriate; test announcements separately
 - icon-only interactive elements expose `aria-label`
 - no `outline: none` without a `:focus-visible` replacement in `.razor.css`
-- all BL1–BL6 checks from `a11y.instructions.md` pass for the new component
+- applicable accessibility checks are verified; report untested behavior
 - documentation page exists in `docs/` with parameter table and at least one usage example
