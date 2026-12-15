@@ -30,6 +30,49 @@ Thank you for your interest in contributing to BitBlazor! We welcome contributio
 - Follow the existing code style and conventions.
 - Add or update tests as needed in the `tests/BitBlazor.Test/` folder.
 
+## Repository Guidance and Skills
+
+Start with [`AGENTS.md`](AGENTS.md) for the repository map, contribution
+expectations, and links to task-specific guidance. The concise files under
+`.github/instructions/` cover Blazor components and accessibility. Portable
+workflows live under `.agents/skills/` in the
+[Agent Skills format](https://agentskills.io/specification). For a component
+change, use the `blazor` skill and its relevant references. Use the
+`accessibility` skill when accessibility behavior is in scope. These skills
+are optional and do not require an AI assistant.
+
+Tool discovery and loading differ. Verify the setup documented by the tool
+you use; if automatic discovery is unavailable or uncertain, open `AGENTS.md`,
+the applicable instruction file, and the relevant skill's `SKILL.md` and
+linked references directly. The repository does not require a particular
+model or agent-delegation mechanism.
+
+## Optional Spec-Driven Development
+
+Contributors may use the repository-owned SDD skills under
+`.agents/skills/sdd-*` to clarify, plan, implement, verify, update, and archive
+a change. SDD is optional; ordinary contributions can follow the existing
+workflow above without specification records or approval gates.
+
+When SDD is selected, follow the shared lifecycle contract and templates in
+`.agents/skills/sdd-specify/` and the naming and retention guidance in
+[`specs/README.md`](specs/README.md). The user must explicitly approve the
+current specification and implementation plan before implementation begins.
+Material changes invalidate affected approvals and verification. When
+approval state is unclear, stop and request approval again rather than infer
+it. SDD workflows do not automatically commit, push, create issues, or mutate
+pull requests.
+
+Archiving is optional and requires completed required verification and the
+user's explicit approval of both the self-contained summary and the exact
+three working files to retire. The archive keeps a Markdown outcome summary;
+full drafts are best-effort Git history and may not be recoverable, especially
+when uncommitted. Do not treat Git history as a retention guarantee.
+
+For code-review work, use the read-only `bitblazor-review` skill. A fresh
+session may be used when independent review is desired, but the skill does not
+enforce reviewer independence.
+
 ## 6. Run Tests
 - Run all tests to ensure your changes do not break anything:
   ```pwsh
