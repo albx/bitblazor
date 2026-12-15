@@ -1,40 +1,57 @@
-<!--- Automatically added documentation for repository agents, instructions and skills --->
-# Agents, Instructions & Skills
+# Repository guidance and skills
 
-This document lists the repository-scoped agents, instruction files, and skills available to contributors and automation tooling in this workspace.
+BitBlazor is an accessible, reusable Blazor component library styled with
+Bootstrap Italia. Repository guidance is tool-neutral and does not require AI
+assistance, a particular model, or delegated agents.
 
-## Purpose
-- Provide a concise reference for contributors who want to use or extend the developer agents and skills.
+## Shared guidance
 
-## Agents
-Below are repository-level agents available for local development tasks and automation. Use these agents when you need focused functionality (code review, feature development, etc.).
+- [`AGENTS.md`](../AGENTS.md) is the repository entry point and links to the
+  relevant contributor workflows.
+- [Blazor instructions](../.github/instructions/blazor.instructions.md) apply
+  to Razor component files.
+- [Accessibility instructions](../.github/instructions/a11y.instructions.md)
+  provide a short project-wide checklist.
+- Detailed component and accessibility references are maintained with their
+  portable skills to avoid divergent copies.
 
-- `code-reviewer`: Reviews BitBlazor components and PR diffs for accessibility and style.
-- `developer`: Implements features, writes bUnit tests, and edits BitBlazor components.
-- `projectmanager`: Files and manages GitHub issues and feature requests.
-- `software-architect`: Produces high-level designs for new components/features.
+## Portable skills
 
-## Instruction Files
-Repository-level instruction files define policies and authoring patterns applied across the codebase. Key instruction files in this repo:
+Skills are independent workflows. Load only the relevant skill and references;
+SDD is never required for ordinary component, issue, or review work.
 
-- `.github/instructions/a11y.instructions.md`: Accessibility standards (WCAG 2.2 AA) and anti-patterns used across BitBlazor.
-- `.github/instructions/blazor.instructions.md`: Blazor component authoring patterns and conventions for BitBlazor components.
+| Skill | Responsibility |
+|---|---|
+| [`blazor`](../.agents/skills/blazor/SKILL.md) | Author, extend, or review library components, tests, stories, and documentation. |
+| [`accessibility`](../.agents/skills/accessibility/SKILL.md) | Apply or review accessibility for components, stories, and applications. |
+| [`issue-reader`](../.agents/skills/issue-reader/SKILL.md) | Read and search issues in the current repository. |
+| [`issue-writer`](../.agents/skills/issue-writer/SKILL.md) | Check for duplicates and create an issue only after explicit user approval. |
+| [`bitblazor-review`](../.agents/skills/bitblazor-review/SKILL.md) | Conduct read-only, evidence-based reviews, including approved specifications when present. |
+| [`sdd-specify`](../.agents/skills/sdd-specify/SKILL.md) | Clarify scope and create an approved, traceable specification. |
+| [`sdd-plan`](../.agents/skills/sdd-plan/SKILL.md) | Decompose approved requirements into an approved approach and dependent tasks. |
+| [`sdd-implement`](../.agents/skills/sdd-implement/SKILL.md) | Execute ready, approved tasks and maintain traceability. |
+| [`sdd-verify`](../.agents/skills/sdd-verify/SKILL.md) | Verify each criterion and record evidence, failures, and limitations. |
+| [`sdd-update`](../.agents/skills/sdd-update/SKILL.md) | Reconcile changed decisions and invalidate affected approvals/evidence. |
+| [`sdd-archive`](../.agents/skills/sdd-archive/SKILL.md) | Archive verified work with explicit approval and safe draft retirement. |
 
-Contributors should consult these instruction files when working on UI components, accessibility fixes, or Blazor-specific code.
+The shared SDD lifecycle contract and templates are maintained under
+[`sdd-specify`](../.agents/skills/sdd-specify/). Change records live under
+`specs/`; see [the SDD README](../specs/README.md).
 
-## Skills
-Reusable skills (smaller capability units used by agents) present in the environment include (non-exhaustive):
+## Discovery and manual loading
 
-- `blazor`: Author and review BitBlazor library components and bUnit tests.
-- `issue-reader` / `issue-writer`: Read and create GitHub issues.
+The skill files follow the
+[Agent Skills `SKILL.md` format](https://agentskills.io/specification). Whether a
+tool automatically discovers `AGENTS.md`, `.github/instructions/`, or
+`.agents/skills/` depends on that tool and its configuration; do not assume
+uniform loading. Check the setup documented for the tool in use. As a manual
+fallback, open `AGENTS.md`, the applicable instruction file, and the relevant
+skill's `SKILL.md` and linked references directly.
 
-## How to extend
-- To add a new agent: follow the existing agent patterns, add corresponding SKILL.md or agent description, and update this document.
-- To add a skill or instruction file: place the file under a clear path (for example `.github/instructions/` for policy files or `.agents/skills/` for skill manifests) and reference it in the developer docs.
+## Adding or changing guidance
 
-## Where to find the source
-- Instruction files: `.github/instructions/`
-- Agent definitions: `.github/agents/`
-- Skill definitions: `.agents/skills/`
----
-This doc is intended as a lightweight reference. For details, consult the instruction files and skill manifests in the workspace.
+Keep the root entry point and instructions concise. Put detailed rules in one
+canonical reference and link to it from skills and instructions. Update this
+index and contributor onboarding when skill responsibilities or paths change.
+Check skill metadata, local links, and lifecycle safeguards when changing them;
+report any tool-specific discovery or behavior that remains unverified.

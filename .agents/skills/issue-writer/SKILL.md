@@ -1,322 +1,63 @@
 ---
 name: issue-writer
-description: "Create GitHub issues using the GitHub CLI (gh). USE FOR: opening a new issue, filing a bug report, requesting a feature, creating a task with labels, assignees, and milestones. DO NOT USE FOR: listing issues (use gh issue list), commenting on PRs, or pushing code changes."
-compatibility: "Requires GitHub CLI (gh) authenticated to the target repository. Works on Windows (PowerShell), macOS, and Linux (bash/zsh)."
+description: "Draft and, only after explicit user approval, create a GitHub issue in the current repository. Use for bug reports, feature requests, or project tasks that the user asks to file."
+compatibility: "Requires Git and GitHub CLI (gh) authenticated with write access to the current repository."
 ---
 
-# Issue Writer — Create GitHub Issues via GitHub CLI
+# Create GitHub issues safely
 
-## Trigger On
+Only use when the user asks to create an issue. Issue creation is a remote
+mutation and requires explicit confirmation after the duplicate check and a
+preview of the exact title, body, labels, and repository.
 
-- user wants to create, open, or file a GitHub issue
-- user asks to report a bug, request a feature, or log a task
-- user provides a title, description, or label for an issue to be opened
-- user asks to create an issue in the current repository
+## 1. Establish repository and access
 
-## Prerequisites
+Before any `gh` command, run `git remote get-url origin` and derive the
+workspace's `owner/repo`. Pass `--repo owner/repo` to every subsequent command.
+If there is no valid origin, stop instead of targeting another repository.
+Check `gh auth status` when needed; never ask for or handle credentials.
 
-Before creating issues, verify `gh` is available and authenticated:
+## 2. Clarify and check for duplicates
 
-```sh
-gh auth status
-```
+Classify the request as a bug, feature, or task. Ask only for required details
+that are missing: what is wrong and how to reproduce it; what feature is wanted
+and its acceptance criteria; or what task and completion criteria are needed.
 
-If not authenticated, instruct the user to run:
-
-```sh
-gh auth login
-```
-
-## Issue Templates
-
-This repository defines two issue templates in `.github/ISSUE_TEMPLATE/`. Select one when the user's intent matches a template; use a **blank issue** only when it fits neither.
-
-### `bug_report.md` — Bug Report
-
-Use when the user reports something that is not working as expected.
-
-- **Title prefix**: `[BUG]`
-- **Suggested label**: `bug` — verify it exists first with `gh label list`
-- **Required sections**:
-  - `### Describe the bug` — concise description of what is wrong
-  - `### To Reproduce` — numbered steps to reproduce
-  - `### Expected behavior` — what should have happened
-  - `### Screenshots` *(optional)*
-  - `### Desktop` — OS, Browser, Version
-  - `### Smartphone` *(optional)* — Device, OS, Browser, Version
-  - `### Additional context` *(optional)*
-
-### `new-feature.md` — New Feature
-
-Use when the user requests a new feature or a new component.
-
-- **Title prefix**: `[FEATURE]`
-- **Suggested label**: `enhancement` — verify it exists first with `gh label list`
-- **Required sections**:
-  - Brief description of the feature
-  - `### Requirements` — bullet list of what needs to be implemented
-  - `### Acceptance Criteria` — definition of done (tests, docs, …)
-  - `### References` — links to external resources
-
----
-
-## Workflow
-
-### 1. Identify the template
-
-Ask the user (or infer from context) which type of issue this is:
-
-| User intent | Template to use |
-|-------------|----------------|
-| Something is broken / not working | `bug_report.md` |
-| New feature / new component / improvement | `new-feature.md` |
-| Task, question, chore, or anything else | Blank issue (no template) |
-
-### 2. Gather information
-
-Collect the fields required by the chosen template (ask only for missing ones):
-
-**Bug report fields:**
-
-| Field | Required | Notes |
-|-------|----------|-------|
-| Title | Yes | Prefix with `[BUG]` |
-| Describe the bug | Yes | |
-| Steps to reproduce | Yes | Numbered list |
-| Expected behavior | Yes | |
-| OS / Browser / Version | Yes | |
-| Screenshots | No | |
-| Additional context | No | |
-| Labels | No | Suggest `bug` |
-| Assignees | No | |
-| Milestone | No | |
-
-**New feature fields:**
-
-| Field | Required | Notes |
-|-------|----------|-------|
-| Title | Yes | Prefix with `[FEATURE]` |
-| Brief description | Yes | |
-| Requirements | Yes | Bullet list |
-| Acceptance criteria | Yes | Include tests, docs |
-| References | No | External links |
-| Labels | No | Suggest `enhancement` |
-| Assignees | No | |
-| Milestone | No | |
-
-**Blank issue fields:**
-
-| Field | Required | Notes |
-|-------|----------|-------|
-| Title | Yes | Clear, concise summary |
-| Body | No | Free-form markdown; omit if not provided |
-| Labels | No | |
-| Assignees | No | |
-| Milestone | No | |
-
-### 3. Determine the repository
-
-Always use the repository of the current workspace. Detect it automatically from the Git remote **before running any `gh` command** and store it for reuse:
+Search all issue states before drafting:
 
 ```sh
-git remote get-url origin
+gh issue list --repo owner/repo --state all --search "<2-3 representative keywords>" --json number,title,state,url
 ```
 
-If the command exits with a non-zero code or returns no output, stop and tell the user: "No Git remote named `origin` was found in this workspace. Please run this skill from inside the repository where you want to create the issue."
+Show plausible matches and ask whether to proceed as a new issue. Do not create
+anything until the user resolves a possible duplicate. If there are no
+plausible matches, continue to the confirmation step.
 
-Do **not** ask the user to provide or override the repository. All `gh` commands must use the detected `owner/repo` via `--repo owner/repo`.
+## 3. Preview and obtain explicit confirmation
 
-### 4. Compose the body
+Use `.github/ISSUE_TEMPLATE/bug_report.md` for bugs and
+`.github/ISSUE_TEMPLATE/new-feature.md` for new features. For tasks or chores
+without a matching template, draft a concise blank issue. A bug report needs a
+description, reproduction steps, and expected behavior; include environment
+details requested by the template when known. A feature issue needs a brief
+description, requirements, and acceptance criteria. Draft concise,
+specific requirements and observable acceptance criteria. Check labels with
+`gh label list --repo owner/repo`; do not assume a suggested label exists.
 
-Build the body string following the exact section headings from the template. Write it to a temporary file before calling `gh issue create` to avoid quoting issues. Use the command that matches your shell:
+Show the exact repository, title, body, and labels to the user. Ask for explicit
+confirmation to create this issue. A general request to help, a duplicate-check
+answer, or approval of a draft is not approval to submit unless the user
+explicitly confirms creation. If the user declines or scope changes, do not
+submit; revise and obtain fresh confirmation.
 
-**Windows (PowerShell):**
+## 4. Create only the approved issue
 
-```powershell
-$body = @'
-<body content — see template below>
-'@
-Set-Content -Path "$env:TEMP\issue-body.md" -Value $body -Encoding UTF8
-```
+After explicit confirmation, run `gh issue create` with the approved title,
+body, verified labels, and `--repo owner/repo`. Prefer a temporary body file
+when multiline quoting is error-prone. Do not add unapproved content or perform
+additional remote mutations. Report the resulting issue URL and any command
+failure accurately.
 
-**macOS / Linux (bash/zsh):**
-
-```sh
-cat > /tmp/issue-body.md << 'EOF'
-<body content — see template below>
-EOF
-```
-
-Then pass the temp file to `gh issue create`:
-- Windows: `--body-file "$env:TEMP\issue-body.md"`
-- macOS/Linux: `--body-file /tmp/issue-body.md`
-
-**Bug report body:**
-
-```markdown
-### Describe the bug
-<description>
-
-### To Reproduce
-Steps to reproduce the behavior:
-1. <step 1>
-2. <step 2>
-3. <step 3>
-4. See error
-
-### Expected behavior
-<expected behavior>
-
-### Screenshots
-<screenshots or "N/A">
-
-### Desktop (please complete the following information):
- - OS: <os>
- - Browser: <browser>
- - Version: <version>
-
-### Additional context
-<additional context or "N/A">
-```
-
-**New feature body:**
-
-```markdown
-<brief description>
-
-### Requirements:
-- <requirement 1>
-- <requirement 2>
-
-### Acceptance Criteria:
-- Add tests
-- Add documentation
-- <other criteria>
-
-### References
-- <link or "N/A">
-```
-
-### 5. Create the issue
-
-Use `--body-file` to pass the composed body. Only add `--label` if the label already exists in the repository (verify with `gh label list`). `--body-file` and `--template` are mutually exclusive in the GitHub CLI — do not pass both.
-
-**Bug report:**
-
-```powershell
-# Windows (PowerShell)
-gh issue create `
-  --title "[BUG] <short description>" `
-  --body-file "$env:TEMP\issue-body.md" `
-  --label "bug" `  # only if the label exists
-  --repo "owner/repo"
-```
-
-```sh
-# macOS / Linux
-gh issue create \
-  --title "[BUG] <short description>" \
-  --body-file /tmp/issue-body.md \
-  --label "bug" \  # only if the label exists
-  --repo "owner/repo"
-```
-
-**New feature:**
-
-```powershell
-# Windows (PowerShell)
-gh issue create `
-  --title "[FEATURE] <short description>" `
-  --body-file "$env:TEMP\issue-body.md" `
-  --label "enhancement" `  # only if the label exists
-  --repo "owner/repo"
-```
-
-```sh
-# macOS / Linux
-gh issue create \
-  --title "[FEATURE] <short description>" \
-  --body-file /tmp/issue-body.md \
-  --label "enhancement" \  # only if the label exists
-  --repo "owner/repo"
-```
-
-For blank issues: if the user provides a body, pass it with `--body "<text>"`. If the user provides no body, omit all body flags entirely. Do not use `--body-file` for blank issues.
-
-```sh
-# Title only
-gh issue create \
-  --title "<short description>" \
-  --repo "owner/repo"
-
-# Title + body
-gh issue create \
-  --title "<short description>" \
-  --body "<free-form description>" \
-  --repo "owner/repo"
-```
-
-Add `--label` once per label when the user requests multiple labels (e.g., `--label "bug" --label "good first issue"`). Add `--assignee` once per assignee and `--milestone "<name>"` when provided.
-
-### 6. Confirm and report
-
-After the command succeeds, `gh` prints the URL of the created issue. Share it with the user:
-
-```
-https://github.com/owner/repo/issues/123
-```
-
-## Available Labels (BitBlazor defaults)
-
-Check existing labels before assigning:
-
-```sh
-gh label list --repo owner/repo
-```
-
-Common labels used in this repository:
-
-| Label | Use When |
-|-------|----------|
-| `bug` | Something is not working as expected |
-| `enhancement` | New feature or improvement request |
-| `documentation` | Documentation is missing or incorrect |
-| `good first issue` | Suitable for new contributors |
-| `help wanted` | Extra attention or community help needed |
-| `question` | Further clarification is needed |
-| `components` | issues related to the components |
-| `CI\CD` | issues related to the CI\CD pipelines |
-
-## Useful Supplementary Commands
-
-```sh
-# List open issues
-gh issue list
-
-# View a specific issue
-gh issue view 42
-
-# Close an issue
-gh issue close 42 --comment "Resolved in PR #99"
-
-# Reopen an issue
-gh issue reopen 42
-
-# List available milestones
-gh api repos/{owner}/{repo}/milestones --jq '.[].title'
-
-# List available assignable users
-gh api repos/{owner}/{repo}/collaborators --jq '.[].login'
-```
-
-## Error Handling
-
-| Error | Fix |
-|-------|-----|
-| `gh: command not found` | Install GitHub CLI: https://cli.github.com |
-| `You are not logged into any GitHub hosts` | Run `gh auth login` |
-| `Label not found` | Run `gh label list` to see valid labels; create missing ones with `gh label create` |
-| `No such milestone` | Run `gh api repos/{owner}/{repo}/milestones` to list milestones |
-| `Assignee is not a collaborator` | Run `gh api repos/{owner}/{repo}/collaborators --jq '.[].login'` to list valid assignees, then re-run with a valid `--assignee` value |
-| `Repository not found` | Ask the user to verify the `owner/repo` slug and re-run with the corrected value using `--repo "<corrected-owner/repo>"` |
-| `Permission denied` | Ensure the authenticated user has write access to the repository |
+Never create an issue without the duplicate check and explicit confirmation.
+This skill does not implement the issue or grant approval for other remote
+actions.
