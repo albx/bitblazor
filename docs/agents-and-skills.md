@@ -8,8 +8,10 @@ assistance, a particular model, or delegated agents.
 
 - [`AGENTS.md`](../AGENTS.md) is the repository entry point and links to the
   relevant contributor workflows.
+- [Copilot instructions](../.github/copilot-instructions.md) provide a concise
+  repository-wide entry point for Copilot.
 - [Blazor instructions](../.github/instructions/blazor.instructions.md) apply
-  to Razor component files.
+  to library Razor component files.
 - [Accessibility instructions](../.github/instructions/a11y.instructions.md)
   provide a short project-wide checklist.
 - Detailed component and accessibility references are maintained with their
@@ -23,6 +25,8 @@ SDD is never required for ordinary component, issue, or review work.
 | Skill | Responsibility |
 |---|---|
 | [`blazor`](../.agents/skills/blazor/SKILL.md) | Author, extend, or review library components, tests, stories, and documentation. |
+| [`bunit`](../.agents/skills/bunit/SKILL.md) | Write component rendering and behavior tests using bUnit. |
+| [`blazingstory`](../.agents/skills/blazingstory/SKILL.md) | Write component stories using BlazingStory. |
 | [`accessibility`](../.agents/skills/accessibility/SKILL.md) | Apply or review accessibility for components, stories, and applications. |
 | [`issue-reader`](../.agents/skills/issue-reader/SKILL.md) | Read and search issues in the current repository. |
 | [`issue-writer`](../.agents/skills/issue-writer/SKILL.md) | Check for duplicates and create an issue only after explicit user approval. |
