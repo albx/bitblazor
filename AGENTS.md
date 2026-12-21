@@ -33,6 +33,10 @@ and component documentation.
 
 - For Blazor component authoring, read
   [the Blazor skill](.agents/skills/blazor/SKILL.md) and its references.
+- For writing or updating component tests, use
+  [the bUnit skill](.agents/skills/bunit/SKILL.md).
+- For writing or updating component stories, use
+  [the BlazingStory skill](.agents/skills/blazingstory/SKILL.md).
 - For accessibility work or reviews, read
   [the accessibility skill](.agents/skills/accessibility/SKILL.md) and its
   canonical [accessibility reference](.agents/skills/accessibility/references/accessibility.md).

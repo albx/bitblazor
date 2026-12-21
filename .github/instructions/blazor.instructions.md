@@ -1,6 +1,6 @@
 ---
 description: 'Concise Blazor component guidance for the BitBlazor UI library'
-applyTo: '**/*.razor,**/*.razor.cs,**/*.razor.css'
+applyTo: 'src/BitBlazor/**/*.razor,src/BitBlazor/**/*.razor.cs,src/BitBlazor/**/*.razor.css'
 ---
 
 ## Project context

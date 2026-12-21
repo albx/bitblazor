@@ -33,13 +33,15 @@ Thank you for your interest in contributing to BitBlazor! We welcome contributio
 ## Repository Guidance and Skills
 
 Start with [`AGENTS.md`](AGENTS.md) for the repository map, contribution
-expectations, and links to task-specific guidance. The concise files under
+expectations, and links to task-specific guidance. Copilot also has a concise
+entry point in `.github/copilot-instructions.md`; the files under
 `.github/instructions/` cover Blazor components and accessibility. Portable
 workflows live under `.agents/skills/` in the
 [Agent Skills format](https://agentskills.io/specification). For a component
-change, use the `blazor` skill and its relevant references. Use the
-`accessibility` skill when accessibility behavior is in scope. These skills
-are optional and do not require an AI assistant.
+change, use the `blazor` skill and its relevant references. Use the `bunit`
+skill for component tests, `blazingstory` for component stories, and
+`accessibility` when accessibility behavior is in scope. These skills are
+optional and do not require an AI assistant.
 
 Tool discovery and loading differ. Verify the setup documented by the tool
 you use; if automatic discovery is unavailable or uncertain, open `AGENTS.md`,

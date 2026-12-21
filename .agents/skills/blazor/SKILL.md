@@ -45,8 +45,8 @@ works directly from the user's task or an issue.
 - [Component patterns](references/patterns.md) — base classes, parameters,
   CSS composition, render modes, and JS interop
 - [Anti-patterns](references/anti-patterns.md) — common implementation errors
-- [Testing](references/testing.md) — bUnit conventions
-- [Stories](references/stories.md) — BlazingStory conventions
+- [bUnit skill](../bunit/SKILL.md) — required component test layout and conventions
+- [BlazingStory skill](../blazingstory/SKILL.md) — component story conventions
 - [Documentation template](references/docs-template.md)
 - [Accessibility skill](../accessibility/SKILL.md) and its canonical
   [accessibility reference](../accessibility/references/accessibility.md)
