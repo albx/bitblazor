@@ -28,6 +28,155 @@ function clean(options) {
         Object.entries(options ?? {}).filter(([, v]) => v !== null && v !== undefined));
 }
 
+function restoreAttribute(target, name, value) {
+    if (value === null) {
+        target.removeAttribute(name);
+    } else {
+        target.setAttribute(name, value);
+    }
+}
+
+function createInstanceHandle(instance, target, originalAttributes, generatedAriaLabel) {
+    const insertedEvent = 'inserted.bs.tooltip';
+    const hiddenEvent = 'hidden.bs.tooltip';
+    const hideEvent = 'hide.bs.tooltip';
+    let isVisible = false;
+    let generatedDescription = null;
+    let latestDescription = originalAttributes.ariaDescribedBy;
+    let latestTitle = originalAttributes.title;
+    const bootstrapTitle = target.getAttribute('data-bs-original-title');
+
+    const processMutations = (records, ignoreLastDescription = false) => {
+        for (let i = 0; i < records.length; i++) {
+            const record = records[i];
+            const next = records.slice(i + 1).find(item => item.attributeName === record.attributeName);
+            const value = next ? next.oldValue : target.getAttribute(record.attributeName);
+
+            if (record.attributeName === 'title') {
+                latestTitle = value;
+            } else if (!(ignoreLastDescription && !next)) {
+                latestDescription = value;
+            }
+        }
+    };
+
+    const observer = new MutationObserver(records => processMutations(records));
+    observer.observe(target, {
+        attributes: true,
+        attributeFilter: ['aria-describedby', 'title'],
+        attributeOldValue: true
+    });
+
+    const restoreDescription = (bootstrapRemoved = false) => {
+        processMutations(observer.takeRecords(), bootstrapRemoved);
+        restoreAttribute(target, 'aria-describedby', latestDescription);
+        observer.takeRecords();
+        generatedDescription = null;
+    };
+
+    const onInserted = () => {
+        isVisible = true;
+        generatedDescription = target.getAttribute('aria-describedby');
+        processMutations(observer.takeRecords(), true);
+    };
+    const onAfterHideHandlers = () => processMutations(observer.takeRecords());
+    const onHideStart = () => {
+        target.removeEventListener(hideEvent, onAfterHideHandlers);
+        target.addEventListener(hideEvent, onAfterHideHandlers, { once: true });
+    };
+    const onHidden = () => {
+        isVisible = false;
+        target.removeEventListener(hideEvent, onAfterHideHandlers);
+        restoreDescription(target.getAttribute('aria-describedby') === null && generatedDescription !== null);
+    };
+
+    target.addEventListener(insertedEvent, onInserted);
+    target.addEventListener(hideEvent, onHideStart, true);
+    target.addEventListener(hiddenEvent, onHidden);
+
+    async function hideIfVisible() {
+        if (!isVisible) return;
+
+        let resolveHidden;
+        const hidden = new Promise(resolve => { resolveHidden = resolve; });
+        let dispatchedHideEvent;
+        const onHide = event => { dispatchedHideEvent = event; };
+        const onHiddenDuringDispose = () => resolveHidden();
+
+        target.addEventListener(hideEvent, onHide);
+        target.addEventListener(hiddenEvent, onHiddenDuringDispose, { once: true });
+        try {
+            instance.disable();
+            // Bootstrap's disabled focus/hover handlers still set active triggers.
+            instance._activeTrigger = new Proxy(instance._activeTrigger, {
+                set: (triggers, name, value) => Reflect.set(triggers, name, value === true ? false : value)
+            });
+            for (const name of Object.keys(instance._activeTrigger)) {
+                instance._activeTrigger[name] = false;
+            }
+            const tip = instance.tip;
+            let transitionMs = 0;
+            if (tip) {
+                const style = getComputedStyle(tip);
+                const seconds = value => value.trim().endsWith('ms')
+                    ? parseFloat(value) / 1000
+                    : parseFloat(value);
+                const durations = style.transitionDuration.split(',').map(seconds);
+                const delays = style.transitionDelay.split(',').map(seconds);
+                transitionMs = Math.max(0, ...durations.map((duration, index) =>
+                    (duration + delays[index % delays.length]) * 1000));
+            }
+            instance.hide();
+            if (isVisible) {
+                let timeout;
+                await Promise.race([
+                    dispatchedHideEvent?.defaultPrevented ? new Promise(() => {}) : hidden,
+                    new Promise(resolve => {
+                        timeout = setTimeout(resolve, transitionMs + 100);
+                    })
+                ]);
+                clearTimeout(timeout);
+            }
+        } finally {
+            target.removeEventListener(hideEvent, onHide);
+            target.removeEventListener(hiddenEvent, onHiddenDuringDispose);
+        }
+    }
+
+    return {
+        async dispose() {
+            try {
+                await hideIfVisible();
+            } finally {
+                processMutations(observer.takeRecords());
+                try {
+                    instance.dispose();
+                } finally {
+                    target.removeEventListener(insertedEvent, onInserted);
+                    target.removeEventListener(hideEvent, onHideStart, true);
+                    target.removeEventListener(hideEvent, onAfterHideHandlers);
+                    target.removeEventListener(hiddenEvent, onHidden);
+                    observer.takeRecords();
+                    observer.disconnect();
+                    if (generatedDescription !== null) {
+                        restoreAttribute(target, 'aria-describedby', latestDescription);
+                    }
+                    restoreAttribute(target, 'title', latestTitle);
+                    const currentBootstrapTitle = target.getAttribute('data-bs-original-title');
+                    if (currentBootstrapTitle === null || currentBootstrapTitle === bootstrapTitle) {
+                        restoreAttribute(target, 'data-bs-original-title', originalAttributes.dataBsOriginalTitle);
+                    }
+
+                    if (generatedAriaLabel !== null &&
+                        target.getAttribute('aria-label') === generatedAriaLabel) {
+                        restoreAttribute(target, 'aria-label', originalAttributes.ariaLabel);
+                    }
+                }
+            }
+        }
+    };
+}
+
 export const BitTooltip = {
     /**
      * Creates a Bootstrap Italia Tooltip on the first child of the wrapper.
@@ -37,19 +186,45 @@ export const BitTooltip = {
      * @returns {Promise<{ dispose: () => void } | null>} A handle bound to the created instance.
      */
     async create(wrapper, title, options) {
-        const target = wrapper?.firstElementChild;
-        if (!target) {
+        if (!wrapper?.firstElementChild) {
             console.warn('[BitTooltip] No child element found for tooltip.');
             return null;
         }
 
         await ensureBootstrap();
 
-        target.setAttribute('title', title);
-        const instance = bootstrap.Tooltip.getOrCreateInstance(target, clean(options));
-
-        return {
-            dispose: () => instance.dispose()
+        const target = wrapper.firstElementChild;
+        if (!target) {
+            console.warn('[BitTooltip] Child element disappeared while loading Bootstrap Italia.');
+            return null;
+        }
+        const originalAttributes = {
+            title: target.getAttribute('title'),
+            dataBsOriginalTitle: target.getAttribute('data-bs-original-title'),
+            ariaLabel: target.getAttribute('aria-label'),
+            ariaDescribedBy: target.getAttribute('aria-describedby')
         };
+
+        target.removeAttribute('data-bs-original-title');
+        if (title) {
+            target.setAttribute('title', title);
+        } else {
+            target.removeAttribute('title');
+        }
+
+        const instance = bootstrap.Tooltip.getOrCreateInstance(target, clean(options));
+        const generatedAriaLabel =
+            originalAttributes.ariaLabel === null &&
+            !target.textContent?.trim() &&
+            title &&
+            target.getAttribute('aria-label') === title
+                ? title
+                : null;
+
+        return createInstanceHandle(
+            instance,
+            target,
+            originalAttributes,
+            generatedAriaLabel);
     }
 };

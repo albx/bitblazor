@@ -43,6 +43,44 @@ public class BitPopoverTest
     }
 
     [Fact]
+    public void BitPopover_Should_Recreate_Instance_When_Parameters_Change()
+    {
+        using var ctx = new BunitContext();
+        var module = ctx.JSInterop.SetupModule(ModulePath);
+        var handle = module.SetupModule("BitPopover.create", _ => true);
+        handle.SetupVoid("dispose").SetVoidResult();
+
+        var component = ctx.Render<BitPopover>(p => p
+            .Add(c => c.Title, "Initial title")
+            .Add(c => c.Content, "Initial content")
+            .Add(c => c.Placement, PopoverPlacement.Top)
+            .Add(c => c.FallbackPlacements, [PopoverPlacement.Left, PopoverPlacement.Right]));
+
+        component.Render(p => p
+            .Add(c => c.Title, "Initial title")
+            .Add(c => c.Content, "Initial content")
+            .Add(c => c.Placement, PopoverPlacement.Top)
+            .Add(c => c.FallbackPlacements, [PopoverPlacement.Left, PopoverPlacement.Right]));
+
+        Assert.Single(module.Invocations["BitPopover.create"]);
+
+        component.Render(p => p
+            .Add(c => c.Title, "Updated title")
+            .Add(c => c.Content, "Updated content")
+            .Add(c => c.Placement, PopoverPlacement.Bottom)
+            .Add(c => c.FallbackPlacements, [PopoverPlacement.Right, PopoverPlacement.Left]));
+
+        var invocations = module.Invocations["BitPopover.create"];
+        Assert.Equal(2, invocations.Count);
+        Assert.Equal("Updated title", invocations[1].Arguments[1]);
+        Assert.Equal("Updated content", invocations[1].Arguments[2]);
+
+        var options = JsonSerializer.SerializeToNode(invocations[1].Arguments[3])!;
+        Assert.Equal("bottom", (string?)options["placement"]);
+        Assert.Equal(["right", "left"], options["fallbackPlacements"]!.AsArray().Select(n => (string?)n));
+    }
+
+    [Fact]
     public void BitPopover_Should_Send_Default_Options_To_Interop()
     {
         var options = CaptureOptions(_ => { });
