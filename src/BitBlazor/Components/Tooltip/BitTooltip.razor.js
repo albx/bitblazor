@@ -28,6 +28,96 @@ function clean(options) {
         Object.entries(options ?? {}).filter(([, v]) => v !== null && v !== undefined));
 }
 
+function restoreAttribute(target, name, value) {
+    if (value === null) {
+        target.removeAttribute(name);
+    } else {
+        target.setAttribute(name, value);
+    }
+}
+
+function restoreAttributeIfOwned(target, name, originalValue, expectedValue) {
+    const currentValue = target.getAttribute(name);
+    if (currentValue === null || currentValue === expectedValue) {
+        restoreAttribute(target, name, originalValue);
+    }
+}
+
+function createInstanceHandle(instance, target, originalAttributes, title, generatedAriaLabel) {
+    const insertedEvent = 'inserted.bs.tooltip';
+    const hiddenEvent = 'hidden.bs.tooltip';
+    const hideEvent = 'hide.bs.tooltip';
+    let isVisible = false;
+    let generatedDescription = null;
+
+    const restoreDescription = () => {
+        if (generatedDescription === null) return;
+
+        const currentDescription = target.getAttribute('aria-describedby');
+        if (currentDescription === null || currentDescription === generatedDescription) {
+            restoreAttribute(target, 'aria-describedby', originalAttributes.ariaDescribedBy);
+        }
+        generatedDescription = null;
+    };
+
+    const onInserted = () => {
+        isVisible = true;
+        generatedDescription = target.getAttribute('aria-describedby');
+    };
+    const onHidden = () => {
+        isVisible = false;
+        restoreDescription();
+    };
+
+    target.addEventListener(insertedEvent, onInserted);
+    target.addEventListener(hiddenEvent, onHidden);
+
+    async function hideIfVisible() {
+        if (!isVisible) return;
+
+        let resolveHidden;
+        const hidden = new Promise(resolve => { resolveHidden = resolve; });
+        let dispatchedHideEvent;
+        const onHide = event => { dispatchedHideEvent = event; };
+        const onHiddenDuringDispose = () => resolveHidden();
+
+        target.addEventListener(hideEvent, onHide);
+        target.addEventListener(hiddenEvent, onHiddenDuringDispose, { once: true });
+        try {
+            instance.hide();
+            if (!dispatchedHideEvent?.defaultPrevented && isVisible) {
+                await hidden;
+            }
+        } finally {
+            target.removeEventListener(hideEvent, onHide);
+            target.removeEventListener(hiddenEvent, onHiddenDuringDispose);
+        }
+    }
+
+    return {
+        async dispose() {
+            try {
+                await hideIfVisible();
+            } finally {
+                try {
+                    instance.dispose();
+                } finally {
+                    target.removeEventListener(insertedEvent, onInserted);
+                    target.removeEventListener(hiddenEvent, onHidden);
+                    restoreDescription();
+                    restoreAttributeIfOwned(target, 'title', originalAttributes.title, title);
+                    restoreAttributeIfOwned(target, 'data-bs-original-title', originalAttributes.dataBsOriginalTitle, title);
+
+                    if (generatedAriaLabel !== null &&
+                        target.getAttribute('aria-label') === generatedAriaLabel) {
+                        restoreAttribute(target, 'aria-label', originalAttributes.ariaLabel);
+                    }
+                }
+            }
+        }
+    };
+}
+
 export const BitTooltip = {
     /**
      * Creates a Bootstrap Italia Tooltip on the first child of the wrapper.
@@ -37,19 +127,37 @@ export const BitTooltip = {
      * @returns {Promise<{ dispose: () => void } | null>} A handle bound to the created instance.
      */
     async create(wrapper, title, options) {
-        const target = wrapper?.firstElementChild;
-        if (!target) {
+        if (!wrapper?.firstElementChild) {
             console.warn('[BitTooltip] No child element found for tooltip.');
             return null;
         }
 
         await ensureBootstrap();
 
-        target.setAttribute('title', title);
-        const instance = bootstrap.Tooltip.getOrCreateInstance(target, clean(options));
-
-        return {
-            dispose: () => instance.dispose()
+        const target = wrapper.firstElementChild;
+        const originalAttributes = {
+            title: target.getAttribute('title'),
+            dataBsOriginalTitle: target.getAttribute('data-bs-original-title'),
+            ariaLabel: target.getAttribute('aria-label'),
+            ariaDescribedBy: target.getAttribute('aria-describedby')
         };
+
+        target.removeAttribute('data-bs-original-title');
+        if (title) {
+            target.setAttribute('title', title);
+        } else {
+            target.removeAttribute('title');
+        }
+
+        const instance = bootstrap.Tooltip.getOrCreateInstance(target, clean(options));
+        const generatedAriaLabel =
+            originalAttributes.ariaLabel === null &&
+            !target.textContent?.trim() &&
+            title &&
+            target.getAttribute('aria-label') === title
+                ? title
+                : null;
+
+        return createInstanceHandle(instance, target, originalAttributes, title, generatedAriaLabel);
     }
 };

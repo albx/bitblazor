@@ -15,8 +15,11 @@ public partial class BitTooltip : BitComponentBase, IAsyncDisposable
 
     private const string ModulePath = "./_content/BitBlazor/Components/Tooltip/BitTooltip.razor.js";
 
+    private readonly SemaphoreSlim _interopLock = new(1, 1);
     private IJSObjectReference? _module;
     private IJSObjectReference? _instance;
+    private string? _appliedText;
+    private TooltipOptions? _appliedOptions;
     private ElementReference _wrapperRef;
     private bool _disposed;
 
@@ -99,20 +102,57 @@ public partial class BitTooltip : BitComponentBase, IAsyncDisposable
     /// <inheritdoc/>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender) return;
+        if (_disposed) return;
 
-        _module = await JSRuntime.InvokeAsync<IJSObjectReference>("import", ModulePath);
-        var instance = await _module.InvokeAsync<IJSObjectReference?>(
-            "BitTooltip.create", _wrapperRef, Text, BuildOptions());
-
-        if (_disposed)
+        await _interopLock.WaitAsync();
+        try
         {
-            // Disposed while the import or init was pending: release immediately.
-            await ReleaseAsync(instance);
-            return;
-        }
+            if (_disposed) return;
+            if (!firstRender && !HasDifferentSettings(BuildOptions())) return;
 
-        _instance = instance;
+            if (firstRender)
+            {
+                _module = await JSRuntime.InvokeAsync<IJSObjectReference>("import", ModulePath);
+            }
+            else if (_module is null)
+            {
+                _module = await JSRuntime.InvokeAsync<IJSObjectReference>("import", ModulePath);
+            }
+
+            if (_disposed) return;
+            if (!firstRender && !HasDifferentSettings(BuildOptions())) return;
+
+            await ReleaseAsync(_instance);
+            _instance = null;
+            _appliedText = null;
+            _appliedOptions = null;
+
+            if (_disposed) return;
+
+            var text = Text;
+            var options = BuildOptions();
+            if (_module is null)
+            {
+                throw new InvalidOperationException("The tooltip JavaScript module was not initialized.");
+            }
+
+            var instance = await _module.InvokeAsync<IJSObjectReference?>(
+                "BitTooltip.create", _wrapperRef, text, options);
+
+            if (_disposed)
+            {
+                await ReleaseAsync(instance);
+                return;
+            }
+
+            _instance = instance;
+            _appliedText = instance is null ? null : text;
+            _appliedOptions = instance is null ? null : options;
+        }
+        finally
+        {
+            _interopLock.Release();
+        }
     }
 
     private TooltipOptions BuildOptions() => new()
@@ -127,6 +167,20 @@ public partial class BitTooltip : BitComponentBase, IAsyncDisposable
         Sanitize = Sanitize,
         Trigger = BuildTrigger(Trigger)
     };
+
+    private bool HasDifferentSettings(TooltipOptions options) =>
+        _appliedOptions is not { } applied ||
+        _appliedText != Text ||
+        applied.Animation != options.Animation ||
+        applied.CustomClass != options.CustomClass ||
+        applied.Delay.Show != options.Delay.Show ||
+        applied.Delay.Hide != options.Delay.Hide ||
+        !applied.FallbackPlacements.SequenceEqual(options.FallbackPlacements, StringComparer.Ordinal) ||
+        applied.Html != options.Html ||
+        applied.Offset != options.Offset ||
+        applied.Placement != options.Placement ||
+        applied.Sanitize != options.Sanitize ||
+        applied.Trigger != options.Trigger;
 
     // Bootstrap expects space-separated triggers; "manual" cannot be combined with others.
     private static string BuildTrigger(TooltipTrigger trigger)
@@ -146,19 +200,27 @@ public partial class BitTooltip : BitComponentBase, IAsyncDisposable
     {
         _disposed = true;
 
+        await _interopLock.WaitAsync();
         try
         {
-            await ReleaseAsync(_instance);
-            _instance = null;
-
-            if (_module is not null)
+            try
             {
-                await _module.DisposeAsync();
-                _module = null;
+                await ReleaseAsync(_instance);
+                _instance = null;
+
+                if (_module is not null)
+                {
+                    await _module.DisposeAsync();
+                    _module = null;
+                }
             }
+            catch (JSDisconnectedException) { }
+            catch (TaskCanceledException) { }
         }
-        catch (JSDisconnectedException) { }
-        catch (TaskCanceledException) { }
+        finally
+        {
+            _interopLock.Release();
+        }
     }
 
     private static async Task ReleaseAsync(IJSObjectReference? instance)

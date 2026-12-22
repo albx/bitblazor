@@ -341,8 +341,9 @@ Italia **major** upgrade is a BitBlazor breaking change.
 
 ## Open questions
 
-- Should the components re-initialise when parameters (`Text`, `Placement`, …) change
-  after first render? Out of scope here; the handle shape allows adding `update(...)` later.
+- Resolved by [#108](https://github.com/albx/bitblazor/issues/108): changes to tooltip or
+  popover parameters replace the Bootstrap instance after render. An open overlay closes;
+  the next activation uses the updated values.
 - Should the tooltip default trigger become `hover focus` for keyboard accessibility?
   To be tracked separately.
 - Should the supported range be widened beyond the shipped minor once more versions are
