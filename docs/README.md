@@ -201,6 +201,10 @@ Icon system based on Bootstrap Italia.
 #### [Agents, Instructions & Skills](agents-and-skills.md)
 Repository-level agents, instruction files, and skills available to contributors and automation tooling. See this reference for agent names, instruction file locations, and guidance for extending skills.
 
+## Architecture decisions
+
+- [ADR 0001: Collocated JS modules for BitTooltip and BitPopover](adr/0001-collocated-js-modules-for-tooltip-and-popover.md)
+- [ADR 0002: Injectable control of tooltips and popovers](adr/0002-injectable-tooltip-and-popover-control.md) (implementation pending)
 
 ## Common Enumerations
 
