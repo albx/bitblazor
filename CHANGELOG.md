@@ -5,10 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.5.1] - 2026-12-30
 
 ### Changed
 - [x] **Breaking:** Removed `TooltipTrigger.Manual` and `PopoverTrigger.Manual`, which had no API to show or hide the element (#110). Replace them with `Hover`, `Focus` and/or `Click`, or omit `Trigger` to use the component default. Programmatic control is tracked in #123
+
+### Fixed
+- [x] Fixed tooltip and popover behavior not updating after parameter changes (#122)
+- [x] Fixed missing accessible roles on dropdown, pagination, and toolbar action items (#120)
 
 ## [0.5.0] - 2026-10-24
 
