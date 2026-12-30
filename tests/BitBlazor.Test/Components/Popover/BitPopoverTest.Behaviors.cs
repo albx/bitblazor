@@ -78,6 +78,13 @@ public class BitPopoverTest
         var options = JsonSerializer.SerializeToNode(invocations[1].Arguments[3])!;
         Assert.Equal("bottom", (string?)options["placement"]);
         Assert.Equal(["right", "left"], options["fallbackPlacements"]!.AsArray().Select(n => (string?)n));
+
+        component.Render(p => p.Add(c => c.Trigger, PopoverTrigger.Focus));
+        component.Render(p => p.Add(c => c.Trigger, PopoverTrigger.Focus));
+
+        invocations = module.Invocations["BitPopover.create"];
+        Assert.Equal(3, invocations.Count);
+        Assert.Equal("focus", (string?)JsonSerializer.SerializeToNode(invocations[2].Arguments[3])!["trigger"]);
     }
 
     [Fact]
@@ -125,20 +132,21 @@ public class BitPopoverTest
         Assert.Equal("my-popover", (string?)options["customClass"]);
     }
 
-    [Fact]
-    public void BitPopover_Should_Map_Single_Trigger_Flag_To_Interop_Option()
+    [Theory]
+    [InlineData(PopoverTrigger.Hover, "hover")]
+    [InlineData(PopoverTrigger.Focus, "focus")]
+    [InlineData(PopoverTrigger.Click, "click")]
+    [InlineData(PopoverTrigger.Hover | PopoverTrigger.Focus, "hover focus")]
+    [InlineData(PopoverTrigger.Hover | PopoverTrigger.Click, "hover click")]
+    [InlineData(PopoverTrigger.Focus | PopoverTrigger.Click, "focus click")]
+    [InlineData(PopoverTrigger.Hover | PopoverTrigger.Focus | PopoverTrigger.Click, "hover focus click")]
+    // 8 was the removed Manual member: it must no longer override the other flags.
+    [InlineData((PopoverTrigger)8, "")]
+    [InlineData((PopoverTrigger)8 | PopoverTrigger.Focus, "focus")]
+    public void BitPopover_Should_Map_Trigger_Flags_To_Interop_Option(PopoverTrigger trigger, string expected)
     {
-        var options = CaptureOptions(p => p.Add(c => c.Trigger, PopoverTrigger.Focus));
+        var options = CaptureOptions(p => p.Add(c => c.Trigger, trigger));
 
-        Assert.Equal("focus", (string?)options["trigger"]);
-    }
-
-    [Fact]
-    public void BitPopover_Should_Join_Combined_Trigger_Flags_In_Interop_Option()
-    {
-        var options = CaptureOptions(p => p
-            .Add(c => c.Trigger, PopoverTrigger.Click | PopoverTrigger.Focus | PopoverTrigger.Hover));
-
-        Assert.Equal("hover focus click", (string?)options["trigger"]);
+        Assert.Equal(expected, (string?)options["trigger"]);
     }
 }

@@ -50,14 +50,15 @@ The component requires JavaScript interop: the popover is created after the firs
 
 ### PopoverTrigger
 
-`PopoverTrigger` is a `[Flags]` enum: values can be combined with `|` (for example `PopoverTrigger.Hover | PopoverTrigger.Focus`). `Manual` cannot be combined; when set, it takes precedence over the other flags.
+`PopoverTrigger` is a `[Flags]` enum: values can be combined with `|` (for example `PopoverTrigger.Hover | PopoverTrigger.Focus`).
 
 | Value | Description |
 |-------|-------------|
 | `Click` | Opened when the element is clicked |
 | `Hover` | Opened when the pointer hovers over the element |
 | `Focus` | Opened when the element receives focus |
-| `Manual` | Controlled programmatically via JavaScript |
+
+> **Note:** BitBlazor does not currently expose programmatic show/hide/toggle control. It is tracked in [#123](https://github.com/albx/bitblazor/issues/123).
 
 ## Accessibility
 

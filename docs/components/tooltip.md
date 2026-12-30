@@ -49,14 +49,15 @@ The component requires JavaScript interop: the tooltip is created after the firs
 
 ### TooltipTrigger
 
-`TooltipTrigger` is a `[Flags]` enum: values can be combined with `|` (for example `TooltipTrigger.Click | TooltipTrigger.Focus`). `Manual` cannot be combined; when set, it takes precedence over the other flags.
+`TooltipTrigger` is a `[Flags]` enum: values can be combined with `|` (for example `TooltipTrigger.Click | TooltipTrigger.Focus`).
 
 | Value | Description |
 |-------|-------------|
 | `Hover` | Shown when the pointer hovers over the element |
 | `Focus` | Shown when the element receives focus |
 | `Click` | Shown when the element is clicked |
-| `Manual` | Controlled programmatically via JavaScript |
+
+> **Note:** BitBlazor does not currently expose programmatic show/hide/toggle control. It is tracked in [#123](https://github.com/albx/bitblazor/issues/123).
 
 ## Accessibility
 
