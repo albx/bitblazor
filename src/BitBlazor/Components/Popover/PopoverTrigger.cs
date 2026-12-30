@@ -2,7 +2,7 @@ namespace BitBlazor.Components;
 
 /// <summary>
 /// Defines how a <see cref="BitPopover"/> is triggered. Values can be combined
-/// (for example <c>Hover | Focus</c>), except <see cref="Manual"/> which always wins.
+/// (for example <c>Hover | Focus</c>).
 /// </summary>
 [Flags]
 public enum PopoverTrigger
@@ -14,11 +14,5 @@ public enum PopoverTrigger
     Hover = 2,
 
     /// <summary>The popover is shown when the trigger element receives focus.</summary>
-    Focus = 4,
-
-    /// <summary>
-    /// The popover is controlled programmatically via JavaScript methods.
-    /// When set, any other flag is ignored.
-    /// </summary>
-    Manual = 8
+    Focus = 4
 }

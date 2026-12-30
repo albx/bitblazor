@@ -91,7 +91,7 @@ Pagination control for navigating large data sets across multiple pages.
 
 #### [Popover](components/popover.md)
 Popover attached to the first child element, with optional title and body.
-- Click, hover, focus, or manual triggers
+- Click, hover, or focus triggers
 - Five placements with fallback placements
 - Show/hide delay and offset parameters
 - Requires JavaScript interop
@@ -105,7 +105,7 @@ Navigation toolbar for grouping icon-based action items.
 
 #### [Tooltip](components/tooltip.md)
 Short hint attached to the first child element.
-- Hover, focus, click, or manual triggers
+- Hover, focus, or click triggers
 - Five placements with fallback placements
 - Show/hide delay and offset parameters
 - Requires JavaScript interop
@@ -201,6 +201,9 @@ Icon system based on Bootstrap Italia.
 #### [Agents, Instructions & Skills](agents-and-skills.md)
 Repository-level agents, instruction files, and skills available to contributors and automation tooling. See this reference for agent names, instruction file locations, and guidance for extending skills.
 
+## Architecture decisions
+
+- [ADR 0001: Collocated JS modules for BitTooltip and BitPopover](adr/0001-collocated-js-modules-for-tooltip-and-popover.md)
 
 ## Common Enumerations
 

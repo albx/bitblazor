@@ -192,11 +192,9 @@ public partial class BitPopover : BitComponentBase, IAsyncDisposable
         applied.Sanitize != options.Sanitize ||
         applied.Trigger != options.Trigger;
 
-    // Bootstrap expects space-separated triggers; "manual" cannot be combined with others.
+    // Bootstrap expects space-separated triggers.
     private static string BuildTrigger(PopoverTrigger trigger)
     {
-        if (trigger.HasFlag(PopoverTrigger.Manual)) return "manual";
-
         var triggers = new List<string>();
         if (trigger.HasFlag(PopoverTrigger.Hover)) triggers.Add("hover");
         if (trigger.HasFlag(PopoverTrigger.Focus)) triggers.Add("focus");

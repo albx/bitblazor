@@ -54,8 +54,8 @@ internal class TooltipOptions
     public bool Sanitize { get; set; } = true;
 
     /// <summary>
-    /// Events that trigger the tooltip: <c>click</c>, <c>hover</c>, <c>focus</c>,
-    /// <c>manual</c> (space-separated). Default: <c>"hover focus"</c>.
+    /// Events that trigger the tooltip: <c>click</c>, <c>hover</c>, <c>focus</c>
+    /// (space-separated). Default: <c>"hover focus"</c>.
     /// </summary>
     [JsonPropertyName("trigger")]
     public string Trigger { get; set; } = "hover focus";

@@ -397,14 +397,13 @@ Specifies the display mode for the `BitPagination` component.
 
 **Namespace**: `BitBlazor.Components`
 
-A `[Flags]` enum: values can be combined with `|`. `Manual` takes precedence over the other flags.
+A `[Flags]` enum: values can be combined with `|`.
 
 | Value | Description |
 |-------|-------------|
 | `Click` | Opened when the trigger element is clicked. |
 | `Hover` | Opened when the pointer hovers over the trigger element. |
 | `Focus` | Opened when the trigger element receives focus. |
-| `Manual` | Controlled programmatically via JavaScript. |
 
 **Components using PopoverPlacement and PopoverTrigger**:
 - `BitPopover`
@@ -427,14 +426,13 @@ A `[Flags]` enum: values can be combined with `|`. `Manual` takes precedence ove
 
 **Namespace**: `BitBlazor.Components`
 
-A `[Flags]` enum: values can be combined with `|`. The component default is `Hover | Focus`. `Manual` takes precedence over the other flags.
+A `[Flags]` enum: values can be combined with `|`. The component default is `Hover | Focus`.
 
 | Value | Description |
 |-------|-------------|
 | `Hover` | Shown when the pointer hovers over the trigger element. |
 | `Focus` | Shown when the trigger element receives focus. |
 | `Click` | Shown when the trigger element is clicked. |
-| `Manual` | Controlled programmatically via JavaScript. |
 
 **Components using TooltipPlacement and TooltipTrigger**:
 - `BitTooltip`

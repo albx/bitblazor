@@ -74,6 +74,13 @@ public class BitTooltipTest
         var options = JsonSerializer.SerializeToNode(invocations[1].Arguments[2])!;
         Assert.Equal("bottom", (string?)options["placement"]);
         Assert.Equal(["right", "left"], options["fallbackPlacements"]!.AsArray().Select(n => (string?)n));
+
+        component.Render(p => p.Add(c => c.Trigger, TooltipTrigger.Click));
+        component.Render(p => p.Add(c => c.Trigger, TooltipTrigger.Click));
+
+        invocations = module.Invocations["BitTooltip.create"];
+        Assert.Equal(3, invocations.Count);
+        Assert.Equal("click", (string?)JsonSerializer.SerializeToNode(invocations[2].Arguments[2])!["trigger"]);
     }
 
     [Fact]
@@ -121,20 +128,21 @@ public class BitTooltipTest
         Assert.Equal("my-tooltip", (string?)options["customClass"]);
     }
 
-    [Fact]
-    public void BitTooltip_Should_Send_Single_Trigger_When_Only_One_Flag_Is_Set()
+    [Theory]
+    [InlineData(TooltipTrigger.Hover, "hover")]
+    [InlineData(TooltipTrigger.Focus, "focus")]
+    [InlineData(TooltipTrigger.Click, "click")]
+    [InlineData(TooltipTrigger.Hover | TooltipTrigger.Focus, "hover focus")]
+    [InlineData(TooltipTrigger.Hover | TooltipTrigger.Click, "hover click")]
+    [InlineData(TooltipTrigger.Focus | TooltipTrigger.Click, "focus click")]
+    [InlineData(TooltipTrigger.Hover | TooltipTrigger.Focus | TooltipTrigger.Click, "hover focus click")]
+    // 8 was the removed Manual member: it must no longer override the other flags.
+    [InlineData((TooltipTrigger)8, "")]
+    [InlineData((TooltipTrigger)8 | TooltipTrigger.Focus, "focus")]
+    public void BitTooltip_Should_Map_Trigger_Flags_To_Interop_Option(TooltipTrigger trigger, string expected)
     {
-        var options = CaptureOptions(p => p.Add(c => c.Trigger, TooltipTrigger.Hover));
+        var options = CaptureOptions(p => p.Add(c => c.Trigger, trigger));
 
-        Assert.Equal("hover", (string?)options["trigger"]);
-    }
-
-    [Fact]
-    public void BitTooltip_Should_Join_Combined_Trigger_Flags_With_Spaces()
-    {
-        var options = CaptureOptions(p => p
-            .Add(c => c.Trigger, TooltipTrigger.Click | TooltipTrigger.Focus));
-
-        Assert.Equal("focus click", (string?)options["trigger"]);
+        Assert.Equal(expected, (string?)options["trigger"]);
     }
 }

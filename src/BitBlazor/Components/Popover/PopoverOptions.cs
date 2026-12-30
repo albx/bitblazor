@@ -54,8 +54,8 @@ internal class PopoverOptions
     public bool Sanitize { get; set; } = true;
 
     /// <summary>
-    /// Events that trigger the popover: <c>click</c>, <c>hover</c>, <c>focus</c>,
-    /// <c>manual</c> (space-separated). Default: <c>"click"</c>.
+    /// Events that trigger the popover: <c>click</c>, <c>hover</c>, <c>focus</c>
+    /// (space-separated). Default: <c>"click"</c>.
     /// </summary>
     [JsonPropertyName("trigger")]
     public string Trigger { get; set; } = "click";

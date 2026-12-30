@@ -182,11 +182,9 @@ public partial class BitTooltip : BitComponentBase, IAsyncDisposable
         applied.Sanitize != options.Sanitize ||
         applied.Trigger != options.Trigger;
 
-    // Bootstrap expects space-separated triggers; "manual" cannot be combined with others.
+    // Bootstrap expects space-separated triggers.
     private static string BuildTrigger(TooltipTrigger trigger)
     {
-        if (trigger.HasFlag(TooltipTrigger.Manual)) return "manual";
-
         var triggers = new List<string>();
         if (trigger.HasFlag(TooltipTrigger.Hover)) triggers.Add("hover");
         if (trigger.HasFlag(TooltipTrigger.Focus)) triggers.Add("focus");
