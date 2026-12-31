@@ -4,13 +4,16 @@
 
 - **Name:** `upload-file-list`
 - **Specification:** `spec.md`
-- **Spec approval:** Approved
-- **Plan approval:** Approved
-- **Task set:** `tasks.md`, TASK-001 through TASK-009
-- **Approval basis:** On 2026-12-16, compared the current specification with
+- **Spec approval:** Pending
+- **Plan approval:** Pending
+- **Task set:** `tasks.md`, TASK-001 through TASK-011
+- **Prior approval basis:** On 2026-12-16, compared the then-current specification with
   the complete specification and explicit approval in this conversation.
   REQ-001 through REQ-007, AC-001 through AC-010, scope, constraints, and
   Q-001 through Q-005 match. No specification changes are proposed.
+- **Current gate:** The 2026-12-31 request adds form binding and validation.
+  The revised specification and this provisional plan both require explicit
+  approval, in that order, before implementation.
 
 ## Approach
 
@@ -19,6 +22,8 @@
 - Implement selection, state reporting, and accessible presentation as three
   explicit red/green task pairs. Run each focused test group and record an
   expected behavioral failure before implementing that group's behavior.
+- Add a separate red/green pair for form binding and validation after the
+  selection pair. Record behavioral failures before implementation.
 - Add only the minimum API declarations/component scaffolding needed for a
   runnable test. A compilation failure, missing SDK, or setup error is not
   acceptable red evidence. Test state through the selection callback rather
@@ -32,10 +37,12 @@
 
 ### Composition and responsibilities
 
-- Add `BitBlazor.Form.BitUploadField`, deriving from `BitComponentBase`, with
-  markup in `.razor` and logic/parameters in `.razor.cs`. Do not inherit
-  `BitFormComponentBase<T>`: its binding and validation API would imply
-  capabilities explicitly deferred by the specification.
+- Provisionally derive `BitBlazor.Form.BitUploadField` from
+  `BitFormComponentBase<IReadOnlyList<IBrowserFile>?>`, with markup in
+  `.razor` and logic/parameters in `.razor.cs`. Use its existing binding,
+  field-validation, required, disabled, label, and helper-text facilities.
+  `InputFile` does not itself bind a model field: wire selection and
+  `EditContext` field notifications explicitly.
 - Compose Blazor `InputFile`, existing `BitIcon` and `Icons` constants,
   `CssClassBuilder`, and bundled Bootstrap Italia classes. No existing progress
   component was found; render the small progress indicator locally.
@@ -44,23 +51,29 @@
   component in a form, nest forms, or add component-specific JavaScript.
 - The component owns the current selection and its observation lifetime.
   The application owns streams, transport, limits, validation, and outcomes.
-  Do not add a transport service, package dependency, or shared-base change.
+  Do not add a transport service or package dependency. No shared-base change
+  is currently planned; if the existing base proves unsuitable, propose the
+  smallest compatible alternative and obtain approval before changing the plan.
 
 ### Public component API
 
 | Member | Type / default | Responsibility |
 |---|---|---|
-| `Label` | `string`, `"Carica file"` | Customizable visible selector label; require nonblank text. |
+| `Label` | Inherited `string`, `"Carica file"` default | Customizable visible selector label; require nonblank text. |
 | `Multiple` | `bool`, `false` | Enable native multiple selection. |
 | `FilesSelected` | `EventCallback<UploadState>` | One callback for each non-empty selection; payload contains that batch's file entries and update methods. |
+| `Value`, `ValueChanged`, `ValueExpression` | Inherited nullable `IReadOnlyList<IBrowserFile>` binding | Report user selections to a model and identify its `EditContext` field; binding is optional outside a form. |
+| `For` | Inherited expression for the bound file-list field | Identify validation messages for the same model field. |
+| `Required`, `Disabled` | Inherited `bool`, `false` | Forward native required/disabled state to the input; required also has an accessible state. |
+| `AdditionalText`, `AdditionalTextId` | Inherited | Render optional associated help text and preserve its relationship alongside validation feedback. |
 | `Id` | Inherited `string?` | File input ID; generate one stable instance ID when omitted. |
 | `CssClass` | Inherited `string?` | Consumer CSS classes on the component wrapper, composed using `AddCustomCssClass()`. |
 | `AdditionalAttributes` | Inherited attribute dictionary | Forward input attributes, including caller-provided ARIA descriptions and data attributes. Preserve required input classes and component-managed identity, type, multiplicity, and change handling. |
 
 Use Italian default status text, consistent with the linked example and the
 existing modal's Italian default label. Do not add a localization framework,
-status-text customization API, disabled-state parameter, form binding, or
-item templates in this increment. Document the input/wrapper attribute targets.
+status-text customization API, or item templates in this increment. Document
+the input/wrapper attribute targets and inherited form parameters.
 
 ### Selection-level state API
 
@@ -101,13 +114,31 @@ Add these public types in `BitBlazor.Form`, with XML documentation:
 2. Read all selected browser-file handles without opening their streams.
    In multiple mode, pass the actual `InputFileChangeEventArgs.FileCount` to
    `GetMultipleFiles` instead of inheriting its default ten-file limit.
-3. Detach the old state, establish/observe the new Selected state, and request
-   rendering before awaiting `FilesSelected.InvokeAsync(newState)`.
+3. Detach the old state and establish/observe the new Selected state. Update
+   the bound list, notify its `EditContext` field when present, and request
+   rendering before awaiting `FilesSelected.InvokeAsync(newState)`. Both
+   payloads describe the same batch in browser order.
 4. Reflect application state reports independently for each file. Do not
    catch callback/transport exceptions and fabricate a successful outcome.
    Consumers handle expected upload failures and call `ReportErrorAsync`.
 5. Replacement changes the displayed batch only. It does not cancel transport,
    buffer file contents, or preserve browser-file access across selections.
+   Binding reports user selection; assigning or clearing the model does not
+   programmatically select or reset the native input or displayed list.
+
+### Form validation
+
+- Support use with or without an `EditForm`. For an identified form field,
+  invoke the bound-value callback and notify the `EditContext` after a
+  non-empty selection. Render field messages and invalid state from actual
+  validation results, not from upload error status.
+- Associate field errors and optional help text with the native input without
+  dropping caller-supplied descriptions. Expose invalid state programmatically;
+  the existing base's message renderer alone does not establish this relation.
+- Forward the native `required` and disabled states. Document that a null
+  value can be checked with `[Required]`, but an empty collection needs an
+  appropriate collection-validation rule. Browser constraint validation and
+  Blazor model validation are distinct and require separate evidence.
 
 ### Markup, accessibility, and layout
 
@@ -135,11 +166,11 @@ Add these public types in `BitBlazor.Form`, with XML documentation:
 
 | Area / file | Planned change | Requirement / criterion IDs |
 |---|---|---|
-| `src\BitBlazor\Form\UploadField\BitUploadField.razor`, `.razor.cs`, `.razor.css` | Selection, notification lifetime, accessible list and progress, scoped layout. | REQ-001 through REQ-006; AC-001 through AC-009 |
+| `src\BitBlazor\Form\UploadField\BitUploadField.razor`, `.razor.cs`, `.razor.css` | Selection, optional form binding and validation, notification lifetime, accessible list and progress, scoped layout. | REQ-001 through REQ-006, REQ-008; AC-001 through AC-009, AC-011, AC-012 |
 | `src\BitBlazor\Form\UploadField\UploadState.cs`, `UploadFileState.cs`, `UploadStatus.cs` | Selection-level state and per-file updates. | REQ-003, REQ-004; AC-004 through AC-007 |
-| `tests\BitBlazor.Test\Form\UploadField\` | Test-first selection, state-reporting, and behavior/rendering tests using existing xUnit/BunitContext patterns. Exercise state through captured callback payloads. | REQ-007; AC-001 through AC-008, AC-010 |
-| `stories\BitBlazor.Stories\Components\Stories\Form\BitUploadField.stories.razor` | Default controls, single/multiple selection, consumer-driven determinate/indeterminate progress, success, error, and long filenames. Add a scoped helper alongside it only if needed for independent story state. | REQ-005 through REQ-007; AC-007 through AC-010 |
-| `docs\form\upload-field.md`, `docs\README.md`, `docs\form\form-components.md` | API/state reference, usage and lifecycle caveats, navigation entries; clarify that this component does not offer general form binding/validation. | REQ-007; AC-006, AC-010 |
+| `tests\BitBlazor.Test\Form\UploadField\` | Test-first selection, form validation, state-reporting, and behavior/rendering tests using existing xUnit/BunitContext patterns. Exercise state through captured callback payloads. | REQ-007, REQ-008; AC-001 through AC-008, AC-010 through AC-012 |
+| `stories\BitBlazor.Stories\Components\Stories\Form\BitUploadField.stories.razor` | Default controls, single/multiple selection, form validation, consumer-driven determinate/indeterminate progress, success, error, and long filenames. Add a scoped helper alongside it only if needed for independent story state. | REQ-005 through REQ-008; AC-007 through AC-012 |
+| `docs\form\upload-field.md`, `docs\README.md`, `docs\form\form-components.md` | API/state reference, form binding and validation, native reset limitations, usage and lifecycle caveats, and navigation entries. | REQ-007, REQ-008; AC-006, AC-010 through AC-012 |
 | `specs\upload-file-list\tasks.md` | Record task outcomes and criterion-level verification evidence without erasing failures or limitations. | AC-001 through AC-010 |
 
 ## Risks and decisions
@@ -151,16 +182,16 @@ Add these public types in `BitBlazor.Form`, with XML documentation:
 | Q-008 | Which state model follows that discussion? | User explicitly chose selection-level `UploadState` with per-file entries and update notifications. Retain the per-file-only alternative for future reconsideration, not implementation. |
 | Q-009 | Default label/status language? | Proposed: Italian defaults and a customizable selection label, as described above; subject to plan approval. |
 | Q-010 | Exact update mechanism and invalid progress handling? | Proposed: awaitable report methods, read-only entries, explicit argument exceptions, and private observation; subject to plan approval. |
-| Q-011 | Which component base should be used? | Proposed: `BitComponentBase`, avoiding unsupported form-binding promises; subject to plan approval. |
+| Q-011 | Which component base should be used? | Previously approved: `BitComponentBase` without form binding. On 2026-12-31 the user requested `BitFormComponentBase` or a suitable variant. The provisional plan uses `BitFormComponentBase<IReadOnlyList<IBrowserFile>?>`; review suitability before implementation, and seek approval for a material alternative. |
 | Q-012 | Should tasks follow a test-first approach? | User requested this when reviewing the initial task-file write. Revised to explicit runnable red/green pairs with recorded evidence before each implementation step. |
 | R-001 | Old async uploads and notifications may outlive selection or disposal. | Detach observers, guard queued refreshes, test same-name replacement and disposal. Document native stream lifetime; do not imply cancellation. |
 | R-002 | Vendor styles truncate filenames and position progress absolutely. | Inspect the bundled CSS, use minimal scoped overrides, and verify long filenames/error text at narrow widths and enlarged text. |
 | R-003 | bUnit cannot prove native dialog behavior or actual announcements. | Require browser, keyboard, and screen-reader checks; record unavailable checks as Unverified, not Passed. |
 | R-004 | Test tooling/runtime availability may differ from the installed SDK. | The repository testing reference/CI uses .NET 10; planning found SDK 11.0.101 but no SDK 10. Check actual tool/runtime compatibility during implementation; do not change targets or dependencies just to bypass a failure. |
 
-Q-001 through Q-005 remain recorded in the approved specification. No deferred
-feature is restored by this plan. No further material user decision is
-outstanding beyond approval of the concrete API, approach, and task set.
+Q-001 through Q-005 and Q-013 remain recorded in the specification. The 2026-12-31
+validation request changes an earlier exclusion; this revised plan remains
+provisional until the revised specification and plan are approved.
 Before changing the public library API, apply the required .NET compatibility
 guidance; keep this additive and preserve existing callers.
 
@@ -180,6 +211,8 @@ No implementation or verification check below has run yet.
 | AC-008 | bUnit IDs/label association, custom label/classes/attributes, status/error relationships, decorative icons, and live-region updates excluding percentage-only changes; browser keyboard/focus and screen-reader announcements. |
 | AC-009 | Story-host browser checks at 320 CSS pixels and 200% text resize with long names/errors and all states; record browser, OS, assistive technology, conditions, and limitations. |
 | AC-010 | Focused tests pass, stories compile and demonstrate the documented API, examples are reviewed against working story code, and documentation covers all specified caveats and exclusions. |
+| AC-011 | bUnit form tests use an actual `EditContext`, invalid messages and subsequent valid selection; check bound browser order, field notification, associated error and invalid state, plus standalone selection. |
+| AC-012 | bUnit asserts required and accessible attributes in both states; a real browser exercises native required-file constraint validation. |
 
 Planned automated commands from the repository root:
 
@@ -199,7 +232,14 @@ blocks a claim of full verification.
 
 ## Plan approval record
 
-- **Status:** Approved
+- **Status:** Pending
+- **Decision date:** Not approved
+- **Approved content:** Not approved for the requested validation change.
+- **Decision:** Awaiting an approved revised specification, then a revised
+  plan and explicit approval of its full contents and task dependencies.
+
+### Previous approval (invalidated)
+
 - **Decision date:** 2026-12-16
 - **Approved content:** The complete plan presented to the user, including
   the component and selection-level UploadState API, composition,
@@ -208,3 +248,5 @@ blocks a claim of full verification.
   and TASK-001 through TASK-009 with their dependencies in `tasks.md`.
 - **Decision:** User explicitly selected "Approve this plan and task
   dependencies". This records plan approval; implementation has not started.
+- **Invalidated:** 2026-12-31; the requested validation scope and base
+  contradict the approved specification and plan.

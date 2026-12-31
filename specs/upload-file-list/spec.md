@@ -3,8 +3,8 @@
 ## Change identity
 
 - **Name:** `upload-file-list`
-- **Status:** Approved
-- **Spec approval:** Approved
+- **Status:** Draft
+- **Spec approval:** Pending
 - **Related issue:** [#36 - Add Upload component](https://github.com/albx/bitblazor/issues/36)
 - **Design reference:** [Bootstrap Italia: Upload con lista di file](https://italia.github.io/bootstrap-italia/docs/form/upload/#upload-con-lista-di-file)
 
@@ -25,6 +25,8 @@ not completion of the entire issue.
 - A selection callback exposing readable browser files.
 - Consumer-controlled Selected, Uploading, Success, and Error states per file,
   optional upload percentage, and error text.
+- Optional binding of the selected browser-file list to a form model, Blazor
+  `EditForm` validation, and native browser required-file validation.
 - Accessible labels, keyboard interaction, status feedback, responsive layout,
   focused tests, documentation, and stories.
 - A question and decision register preserving deferred topics.
@@ -37,7 +39,9 @@ not completion of the entire issue.
 - Cancel, remove, retry, and append-selection actions.
 - Dedicated progress, completion, and error callbacks; the application already
   owns these operations and supplies their states.
-- Custom icon APIs, item templates, and broader form-validation integration.
+- Custom icon APIs and item templates.
+- Programmatic selection or reset of the native file input and displayed list
+  by assigning or clearing the bound model value.
 
 ## Requirements
 
@@ -50,6 +54,7 @@ not completion of the entire issue.
 | REQ-005 | Use the applicable Bootstrap Italia file-list appearance, including upload/file icons and distinct upload, success, and error feedback. | Use the basic list variant, without nonfunctional cancel/remove/retry controls. |
 | REQ-006 | Provide a customizable visible selection label, semantic file-list markup, keyboard-operable selection, visible focus, and accessible per-file states, progress, and errors. | Component-owned behavior targets WCAG 2.2 AA; color or icons alone must not convey status. |
 | REQ-007 | Document and demonstrate the public API, selection replacement, consumer-owned upload lifecycle, interactive-rendering requirements, and deferred restrictions. Add focused behavioral tests. | Examples must distinguish file selection from successful upload. |
+| REQ-008 | Support optional binding of the current selection as `IReadOnlyList<IBrowserFile>?`, integration with `EditForm` field validation, and native required-file validation. Associate validation feedback with the input. | Selection is form input; upload progress and outcomes remain application-controlled and separate from form validity. |
 
 ## Acceptance criteria
 
@@ -65,6 +70,8 @@ not completion of the entire issue.
 | AC-008 | REQ-006 | The visible selection label is programmatically associated with the file input and can be customized. Keyboard users can focus and activate selection without a trap, retain visible focus, and receive state changes without unexpected focus movement. Decorative icons are hidden from assistive technology; per-file status and errors are discoverable, and meaningful status changes are announced without announcing every percentage tick. |
 | AC-009 | REQ-005, REQ-006 | In the story host, the selector and list remain usable with long filenames at 320 CSS pixels and 200% text resize, without component-induced horizontal scrolling or obscured content. Check keyboard behavior and screen-reader status announcements in a browser; record environment and any unverified checks. |
 | AC-010 | REQ-007 | Focused tests cover single/multiple selection, replacement, callback payloads, independent state rendering, late updates, and accessible markup. Documentation and stories demonstrate single and multiple selection plus consumer-driven progress, success, and error; they explain host-owned transport, stream limits/security validation, and interactive-rendering requirements. |
+| AC-011 | REQ-008 | In an `EditForm`, a non-empty user selection updates the bound nullable list in browser order and notifies the correct model field. An invalid field shows associated validation feedback and invalid state; after a valid replacement and revalidation the feedback and invalid state update. Selection and `FilesSelected` also work without an `EditForm`. |
+| AC-012 | REQ-008 | When required is enabled, the native file input exposes `required` and an accessible required state; when required is false, it does not. A real-browser check exercises the browser's required-file constraint independently of Blazor model validation. |
 
 ## Constraints and assumptions
 
@@ -78,6 +85,11 @@ not completion of the entire issue.
   contents, upload transport, exception handling, and reporting upload errors.
 - Replacing the list does not promise to cancel active uploads or preserve
   access to files from earlier native input selections.
+- The nullable bound file list reports user selections; assigning or clearing
+  the model does not programmatically populate or reset the native input or
+  displayed selection. A native file input cannot be populated from model data.
+- A null initial model value can be validated as required; consumers requiring
+  validation of an empty collection need an appropriate collection rule.
 - The default label language, exact API signatures, state-update mechanism,
   and percentage-input validation will be settled during planning and must
   preserve the behaviors specified here.
@@ -95,14 +107,21 @@ are future considerations, not requirements for this increment.
 | Q-003 | Replace or append when files are selected again? | User requested the simplest behavior and asked to track every question. Use replacement; retain append as a future consideration. |
 | Q-004 | Is single/multiple selection configurable, and what is the default? | User chose configurable selection with single-file selection by default. |
 | Q-005 | How are upload states controlled, and are cancel/remove/retry actions included? | User accepted Selected initially, application-reported Uploading with optional percentage, Success, and Error with text. Callback return does not imply success. Cancel/remove/retry controls are deferred. |
+| Q-013 | What form validation and binding should file selection support? | On 2026-12-31 the user requested native validation and `BitFormComponentBase` inheritance, or a suitable form-base variant if necessary. The user chose both `EditForm` model validation and native required-file validation, bound to `IReadOnlyList<IBrowserFile>?`; programmatic reset is deferred. |
 
-No material scope questions remain before specification approval. Planning
-must resolve the API details identified in the constraints without silently
-adding deferred features.
+The requested validation change is a material scope change. The revised
+requirements, criteria, and scope above are a draft pending explicit approval.
 
 ## Spec approval record
 
-- **Status:** Approved
+- **Status:** Pending
+- **Decision date:** Not approved
+- **Approved content:** Not approved for the requested validation change.
+- **Decision:** Awaiting explicit approval of the complete revised
+  specification, including REQ-008 and AC-011 through AC-012.
+
+### Previous approval (invalidated)
+
 - **Decision date:** 2026-12-16
 - **Approved content:** The complete specification presented to the user:
   REQ-001 through REQ-007, AC-001 through AC-010, the defined scope and
@@ -110,3 +129,5 @@ adding deferred features.
 - **Decision:** User explicitly selected "Approve this specification".
   Approval covers the specification only; an implementation plan requires
   separate explicit approval before coding.
+- **Invalidated:** 2026-12-31; the requested form validation changes the
+  previously approved scope and requires a revised specification.
