@@ -177,6 +177,68 @@ function createInstanceHandle(instance, target, originalAttributes, generatedAri
     };
 }
 
+function attachPopover(target, title, content, options) {
+    const originalAttributes = {
+        title: target.getAttribute('title'),
+        dataBsOriginalTitle: target.getAttribute('data-bs-original-title'),
+        ariaLabel: target.getAttribute('aria-label'),
+        ariaDescribedBy: target.getAttribute('aria-describedby')
+    };
+    const settings = { ...clean(options), content };
+    if (title) settings.title = title;
+    const instance = bootstrap.Popover.getOrCreateInstance(target, settings);
+    const generatedAriaLabel =
+        originalAttributes.ariaLabel === null &&
+        !target.textContent?.trim() &&
+        originalAttributes.title &&
+        target.getAttribute('aria-label') === originalAttributes.title
+            ? originalAttributes.title
+            : null;
+
+    return createInstanceHandle(
+        instance,
+        target,
+        originalAttributes,
+        generatedAriaLabel);
+}
+
+/**
+ * Keeps the popover on the first child of the wrapper, also when Blazor replaces that element.
+ */
+function followFirstChild(wrapper, attach) {
+    let target = wrapper.firstElementChild;
+    let handle = attach(target);
+    let disposed = false;
+    let pending = Promise.resolve();
+
+    const update = async () => {
+        if (disposed || wrapper.firstElementChild === target) return;
+
+        const previous = handle;
+        handle = null;
+        await previous?.dispose();
+
+        target = wrapper.firstElementChild;
+        if (!disposed && target) {
+            handle = attach(target);
+        }
+    };
+
+    const observer = new MutationObserver(() => {
+        pending = pending.then(update).catch(error => console.error('[BitPopover]', error));
+    });
+    observer.observe(wrapper, { childList: true });
+
+    return {
+        async dispose() {
+            disposed = true;
+            observer.disconnect();
+            await pending;
+            await handle?.dispose();
+        }
+    };
+}
+
 export const BitPopover = {
     /**
      * Creates a Bootstrap Italia Popover on the first child of the wrapper.
@@ -194,32 +256,11 @@ export const BitPopover = {
 
         await ensureBootstrap();
 
-        const target = wrapper.firstElementChild;
-        if (!target) {
+        if (!wrapper.firstElementChild) {
             console.warn('[BitPopover] Child element disappeared while loading Bootstrap Italia.');
             return null;
         }
-        const originalAttributes = {
-            title: target.getAttribute('title'),
-            dataBsOriginalTitle: target.getAttribute('data-bs-original-title'),
-            ariaLabel: target.getAttribute('aria-label'),
-            ariaDescribedBy: target.getAttribute('aria-describedby')
-        };
-        const settings = { ...clean(options), content };
-        if (title) settings.title = title;
-        const instance = bootstrap.Popover.getOrCreateInstance(target, settings);
-        const generatedAriaLabel =
-            originalAttributes.ariaLabel === null &&
-            !target.textContent?.trim() &&
-            originalAttributes.title &&
-            target.getAttribute('aria-label') === originalAttributes.title
-                ? originalAttributes.title
-                : null;
 
-        return createInstanceHandle(
-            instance,
-            target,
-            originalAttributes,
-            generatedAriaLabel);
+        return followFirstChild(wrapper, element => attachPopover(element, title, content, options));
     }
 };

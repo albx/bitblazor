@@ -177,6 +177,74 @@ function createInstanceHandle(instance, target, originalAttributes, generatedAri
     };
 }
 
+function attachTooltip(target, title, options) {
+    const originalAttributes = {
+        title: target.getAttribute('title'),
+        dataBsOriginalTitle: target.getAttribute('data-bs-original-title'),
+        ariaLabel: target.getAttribute('aria-label'),
+        ariaDescribedBy: target.getAttribute('aria-describedby')
+    };
+
+    target.removeAttribute('data-bs-original-title');
+    if (title) {
+        target.setAttribute('title', title);
+    } else {
+        target.removeAttribute('title');
+    }
+
+    const instance = bootstrap.Tooltip.getOrCreateInstance(target, clean(options));
+    const generatedAriaLabel =
+        originalAttributes.ariaLabel === null &&
+        !target.textContent?.trim() &&
+        title &&
+        target.getAttribute('aria-label') === title
+            ? title
+            : null;
+
+    return createInstanceHandle(
+        instance,
+        target,
+        originalAttributes,
+        generatedAriaLabel);
+}
+
+/**
+ * Keeps the tooltip on the first child of the wrapper, also when Blazor replaces that element.
+ */
+function followFirstChild(wrapper, attach) {
+    let target = wrapper.firstElementChild;
+    let handle = attach(target);
+    let disposed = false;
+    let pending = Promise.resolve();
+
+    const update = async () => {
+        if (disposed || wrapper.firstElementChild === target) return;
+
+        const previous = handle;
+        handle = null;
+        await previous?.dispose();
+
+        target = wrapper.firstElementChild;
+        if (!disposed && target) {
+            handle = attach(target);
+        }
+    };
+
+    const observer = new MutationObserver(() => {
+        pending = pending.then(update).catch(error => console.error('[BitTooltip]', error));
+    });
+    observer.observe(wrapper, { childList: true });
+
+    return {
+        async dispose() {
+            disposed = true;
+            observer.disconnect();
+            await pending;
+            await handle?.dispose();
+        }
+    };
+}
+
 export const BitTooltip = {
     /**
      * Creates a Bootstrap Italia Tooltip on the first child of the wrapper.
@@ -193,38 +261,11 @@ export const BitTooltip = {
 
         await ensureBootstrap();
 
-        const target = wrapper.firstElementChild;
-        if (!target) {
+        if (!wrapper.firstElementChild) {
             console.warn('[BitTooltip] Child element disappeared while loading Bootstrap Italia.');
             return null;
         }
-        const originalAttributes = {
-            title: target.getAttribute('title'),
-            dataBsOriginalTitle: target.getAttribute('data-bs-original-title'),
-            ariaLabel: target.getAttribute('aria-label'),
-            ariaDescribedBy: target.getAttribute('aria-describedby')
-        };
 
-        target.removeAttribute('data-bs-original-title');
-        if (title) {
-            target.setAttribute('title', title);
-        } else {
-            target.removeAttribute('title');
-        }
-
-        const instance = bootstrap.Tooltip.getOrCreateInstance(target, clean(options));
-        const generatedAriaLabel =
-            originalAttributes.ariaLabel === null &&
-            !target.textContent?.trim() &&
-            title &&
-            target.getAttribute('aria-label') === title
-                ? title
-                : null;
-
-        return createInstanceHandle(
-            instance,
-            target,
-            originalAttributes,
-            generatedAriaLabel);
+        return followFirstChild(wrapper, element => attachTooltip(element, title, options));
     }
 };
